@@ -14,7 +14,7 @@ def _raw_total(store, team, month):
 
 
 def test_usage_counts_match_platform_logs_within_one_percent(store):
-    # PRD acceptance: usage counts match platform logs within 1%.
+    # Acceptance: usage counts match platform logs within 1%.
     for team in ("team-finance", "team-care", "team-eng", "team-hr"):
         reported = {r["team"]: r["sessions"] for r in tools.adoption_by_team(store, CHANGE_LEAD, "2026-02")}[team]
         expected = _raw_total(store, team, "2026-02")
@@ -29,7 +29,7 @@ def test_collect_usage_stores_team_rows_idempotently(store):
 
 
 def test_reports_contain_no_individual_identity(store):
-    # PRD acceptance: reports contain no individual user identity.
+    # Acceptance: reports contain no individual user identity.
     pseudonyms = {line["pseudonym"] for line in make_platform_logs()}
     report = tools.monthly_summary(store, CHANGE_LEAD, "2026-02", 20)
     rows = tools.adoption_by_team(store, CHANGE_LEAD, "2026-02")
@@ -39,7 +39,7 @@ def test_reports_contain_no_individual_identity(store):
 
 
 def test_team_lead_records_value_linked_to_a_metric(store):
-    # PRD acceptance: each value note links to a metric.
+    # Acceptance: each value note links to a metric.
     note = tools.record_value_note(store, CARE_LEAD, "team-care", "2026-03", "M-HOURS", 12.5, "Saved on rota swaps")
     assert note["metric_id"] == "M-HOURS" and note["value"] == 12.5
 
@@ -85,7 +85,7 @@ def test_monthly_summary_shows_quality_cost_and_incidents_together(store):
 
 
 def test_monthly_summary_generates_unattended_and_is_idempotent(store):
-    # PRD acceptance: monthly summary generates unattended (the job needs no principal).
+    # Acceptance: monthly summary generates unattended (the job needs no principal).
     first = tools.run_monthly_job(store, "2026-01", 20, datetime(2026, 2, 1, tzinfo=UTC))
     second = tools.run_monthly_job(store, "2026-01", 20, datetime(2026, 2, 2, tzinfo=UTC))
     assert first == second and len(store.list("summary")) == 1

@@ -5,9 +5,52 @@ team-level adoption figures, takes value notes from team leads (each linked to a
 low-use teams for follow-up, builds a monthly summary, and offers a reporting assistant that
 answers questions by calling those same team-level tools.
 
-PRD: [PRD-CH55-AGENT-ADOPTION-VALUE-TRACKER](../../PRDs/PRD-CH55-AGENT-ADOPTION-VALUE-TRACKER.md)
-
 All data is synthetic. Platform log lines carry only a pseudonym. Reports never include it.
+
+## Architecture and flow diagrams
+
+Full versions with notes are in [`docs/`](docs/): [architecture](docs/architecture.md), [request flow](docs/request-flow.md), [agentic flow](docs/agentic-flow.md), and [MCP and tool invocations](docs/mcp-agent-invocations.md).
+
+```mermaid
+flowchart LR
+  GW["Gateway"] --> API["FastAPI routes"]
+  API --> AGENT["ReportingAgent"]
+  API --> TOOLS["Aggregation, value, follow-ups"]
+  AGENT --> TOOLS
+  AGENT --> LLM["ChatModel (offline or Bedrock)"]
+  TOOLS --> STORE["Store (memory or PostgreSQL)"]
+```
+
+```mermaid
+sequenceDiagram
+  participant C as "Client"
+  participant API as "FastAPI"
+  participant AG as "ReportingAgent"
+  C->>API: POST /v1/assistant/ask
+  API->>AG: ask(principal_id, question, month)
+  AG-->>API: answer, tools_used
+  API-->>C: 200 AskOut
+```
+
+```mermaid
+stateDiagram-v2
+  [*] --> Propose
+  Propose --> Check: tool proposed
+  Check --> Refused: not on allow-list
+  Check --> RunTool: allowed
+  Refused --> Propose
+  RunTool --> Propose
+  Propose --> Final: final answer
+  Propose --> StepLimit: step limit
+```
+
+```mermaid
+sequenceDiagram
+  participant H as "MCP host"
+  participant MS as "MCP server"
+  H->>MS: value.record(principal_id, team, month, metric_id, value, note)
+  MS-->>H: recorded, or refused (team lead own team only)
+```
 
 ## Architecture
 
@@ -100,7 +143,7 @@ pytest -q tests/unit --cov=app --cov-report=term
 Measured: **44 tests passed**, total line coverage **93%** of `app/`. The PostgresStore class and the
 Bedrock adapter are excluded with `# pragma: no cover`; PostgresStore is exercised by the compose check.
 
-PRD criteria as tests: `test_reports_contain_no_individual_identity`,
+Acceptance criteria as tests: `test_reports_contain_no_individual_identity`,
 `test_usage_counts_match_platform_logs_within_one_percent`, `test_value_note_with_unknown_metric_is_refused`
 (each value note links to a metric), `test_monthly_summary_generates_unattended_and_is_idempotent`.
 Safety rules have tests: team leads cannot write for another team, change leads only for follow-ups,
@@ -116,7 +159,7 @@ row (200); `/openapi.json` listed 13 paths.
 
 ## Not exercised
 
-- AWS services named in the PRD are not called by any test or by the default configuration:
+- AWS services named for this project are not called by any test or by the default configuration:
   Amazon QuickSight, AWS Glue, Amazon Athena, Amazon S3 and Amazon DynamoDB. Usage is read from the
   local record store (Postgres or memory), not from a Glue or Athena data lake.
 - Amazon Bedrock (`BedrockModel`) is implemented for tool choice but needs AWS credentials; tests

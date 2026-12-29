@@ -26,8 +26,7 @@ app = FastAPI(
     title="Agent Adoption and Value Tracker (ch55)",
     version="0.1.0",
     description="Team-level agent usage from platform logs, value notes linked to metrics, low-use follow-ups, "
-                "a monthly summary, and a reporting assistant. No individual identities. Synthetic data only. "
-                "PRD: PRD-CH55-AGENT-ADOPTION-VALUE-TRACKER.",
+                "a monthly summary, and a reporting assistant. No individual identities. Synthetic data only.",
 )
 
 STATUS_FOR_CODE = {"unauthenticated": 401, "forbidden": 403, "not_found": 404, "conflict": 409, "invalid": 422}
